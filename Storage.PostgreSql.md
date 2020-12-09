@@ -1,8 +1,8 @@
-# MySql
+# PostgreSql
 
 Nuget： `Shashlik.EventBus.PostgreSQL`。
 
-## 注册MySql存储
+## 注册PostgreSql存储
 
 ```c#
 

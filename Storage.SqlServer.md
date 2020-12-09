@@ -1,8 +1,8 @@
-# MySql
+# SqlServer
 
 Nuget： `Shashlik.EventBus.SqlServer`。
 
-## 注册MySql存储
+## 注册SqlServer存储
 
 ```c#
 
