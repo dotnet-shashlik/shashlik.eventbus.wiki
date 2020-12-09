@@ -1,6 +1,6 @@
 # Configuration
 
-Shashlik EventBus 主要依赖有消息存储介质和消息传输中间件，消息存储介质通常使用关系型数据库，因为对 ACID 事务有良好的支持，**值得注意的是，对数据库的事务隔离级别最对要求为`Read Committed`**，否则会影响对事务已提交的判断，从而导致不可预估的后果。消息中间件常用的如 RabbitMQ、Kafka、RocketMQ、ActiveMQ 等等，Shashlik EventBus 暂时仅支持 RabbitMQ 和 Kafak。后续会根据大家的反馈来集成更多的消息中间件。
+Shashlik EventBus 主要依赖有消息存储介质和消息传输中间件，消息存储介质通常使用关系型数据库，因为对 ACID 事务有良好的支持，**值得注意的是，对数据库的事务隔离级别最低要求为`Read Committed`**，否则会影响对事务已提交的判断，从而导致不可预估的后果。消息中间件常用的如 RabbitMQ、Kafka、RocketMQ、ActiveMQ 等等，Shashlik EventBus 暂时仅支持 RabbitMQ 和 Kafak。后续会根据大家的反馈来集成更多的消息中间件。
 
 最简配置，即使用内存存储和内存消息：
 
