@@ -74,7 +74,7 @@
 - `IDictionary<string, string>? items`： 事件发布的附加数据，一些额外的数据或者同一事件需要一些动态的数据传输可以使用此参数，EventBus已默认添加以下附加数据，**调用时请勿重复**：
     -  "eventbus-msg-id"： 消息id
     -  "eventbus-send-at"： 消息发送时间
-    -  "eventbus-delay-at"： 消息延迟执行事件
+    -  "eventbus-delay-at"： 消息延迟执行时间
     -  "eventbus-event-name"： 事件名称
 - `CancellationToken cancellationToken`：取消发送token。
 
