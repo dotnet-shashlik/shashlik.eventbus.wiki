@@ -37,10 +37,10 @@ Nuget： `Shashlik.EventBus.MySql`。
         /// <summary>
         /// 使用MySql存储
         /// </summary>
-        /// <param name="service"></param>
+        /// <param name="eventBusBuilder"></param>
+        /// <param name="optionsAction"></param>
         /// <returns></returns>
-        public static IEventBusBuilder AddMySql(this IEventBusBuilder service);
-
+        public static IEventBusBuilder AddMySql(this IEventBusBuilder eventBusBuilder, Action<EventBusMySqlOptions>? optionsAction = null);
 ```
 
 ## 配置项

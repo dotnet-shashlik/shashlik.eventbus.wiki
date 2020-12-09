@@ -42,8 +42,9 @@ Nuget： `Shashlik.EventBus.PostgreSQL`。
         /// 使用PostgreSql存储
         /// </summary>
         /// <param name="eventBusBuilder"></param>
+        /// <param name="optionsAction"></param>
         /// <returns></returns>
-        public static IEventBusBuilder AddNpgsqlCore(this IEventBusBuilder eventBusBuilder);
+        public static IEventBusBuilder AddNpgsqlCore(this IEventBusBuilder eventBusBuilder, Action<EventBusPostgreSQLOptions>? optionsAction = null);
 
 ```
 

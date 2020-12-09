@@ -41,9 +41,10 @@ Nuget： `Shashlik.EventBus.SqlServer`。
         /// <summary>
         /// 使用sqlserver存储
         /// </summary>
-        /// <param name="service"></param>
+        /// <param name="eventBusBuilder"></param>
+        /// <param name="optionsAction"></param>
         /// <returns></returns>
-        public static IEventBusBuilder AddSqlServer(this IEventBusBuilder service);
+        public static IEventBusBuilder AddSqlServer(this IEventBusBuilder eventBusBuilder, Action<EventBusSqlServerOptions>? optionsAction = null);
 
 ```
 
