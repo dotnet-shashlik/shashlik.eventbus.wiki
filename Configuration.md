@@ -25,7 +25,7 @@ Shashlik EventBus 主要依赖有消息存储介质和消息传输中间件，�
 
 ### `StartRetryAfterSeconds` 重试器介入处理的时间
 
-- 默认值： 60 * 5
+- 默认值：60 * 5
 - 参数说明：事件首次发布成功或接收成功以后，但是消息发送或者事件的业务处理失败，在5分钟以后，重试器开始对这条记录进行重试处理。
 
 ### `RetryMaxDegreeOfParallelism` 重试器执行并发量
@@ -45,9 +45,8 @@ Shashlik EventBus 主要依赖有消息存储介质和消息传输中间件，�
 
 ### `RetryIntervalSeconds` 失败记录重试间隔时间
 
-- 默认值: 60
+- 默认值: 60 * 2
 - 参数说明：单位`秒`，事件处理失败后，再次重试的时间间隔，不同于`StartRetryAfterSeconds`，`StartRetryAfterSeconds`表示重试器在事件直接处理失败后什么时候介入，`RetryIntervalSeconds`表示重试器已经介入后，还是处理失败的重试间隔。
-
 
 ### `RetryWorkingIntervalSeconds` 重试器工作时间间隔
 
