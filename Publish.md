@@ -130,7 +130,7 @@
             TEvent @event,
             IDictionary<string, string>? items = null,
             CancellationToken cancellationToken = default
-        ) where TEvent : IEvent
+        ) where TEvent : IEvent;
 
 
         /// <summary>
@@ -150,7 +150,7 @@
             TEvent @event,
             DateTimeOffset delayAt,
             IDictionary<string, string>? items = null,
-            CancellationToken cancellationToken = default) where TEvent : IDelayEvent
+            CancellationToken cancellationToken = default) where TEvent : IDelayEvent;
 
         /// <summary>
         /// 从DbContext中获取ITransactionContext
@@ -158,5 +158,5 @@
         /// <param name="dbContext"></param>
         /// <returns>事务上下文，如果事务未开启，返回null</returns>
         /// <exception cref="ArgumentNullException"></exception>
-        public static ITransactionContext? GetTransactionContext(this DbContext dbContext)
+        public static ITransactionContext? GetTransactionContext(this DbContext dbContext);
 ```
