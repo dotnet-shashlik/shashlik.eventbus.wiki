@@ -164,7 +164,7 @@
 例：
 ```c#
 
-    // 通过IEventPublisher发布事件，DbContext.GetTransactionContext()将DbContext转换为ItransactionContext
+    // 通过IEventPublisher发布事件，DbContext.GetTransactionContext()将DbContext转换为ITransactionContext
     await EventPublisher.PublishAsync(new NewUserEvent{
         Id = user.Id,
         Name = input.Name
