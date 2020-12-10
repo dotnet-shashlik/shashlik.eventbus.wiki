@@ -51,6 +51,8 @@ Nuget： `Shashlik.EventBus.Kafka`。
     }
 ```
 
+**需要kafka版本>= 0.11.0.0，且配置`auto.create.topics.enable=true`，这样才能自动创建topic。**
+
 关于kafka的各种配置项，详见[https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md](https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md)。
 
 EventBus已添加的配置项，为了不影响消息中间件的自动化处理机制，请勿更改以下参数：
