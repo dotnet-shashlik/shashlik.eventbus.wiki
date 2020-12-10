@@ -160,3 +160,21 @@
         /// <exception cref="ArgumentNullException"></exception>
         public static ITransactionContext? GetTransactionContext(this DbContext dbContext);
 ```
+
+例：
+```c#
+
+    // 通过IEventPublisher发布事件，DbContext.GetTransactionContext()将DbContext转换为ItransactionContext
+    await EventPublisher.PublishAsync(new NewUserEvent{
+        Id = user.Id,
+        Name = input.Name
+    }, DbContext.GetTransactionContext());
+
+    // 通过ef扩展，直接使用DbContext发布事件，自动使用当前上下文事务
+    await DbContext.PublishEventAsync(new NewUserPromotionEvent{
+        Id = user.Id,
+        Name = input.Name,
+        PromotionId = "1"
+    }, DatetimeOffset.Now.AddMinutes(30));
+
+```
