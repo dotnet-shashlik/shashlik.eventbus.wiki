@@ -55,8 +55,7 @@ Nuget： `Shashlik.EventBus.Kafka`。
 
 关于kafka的各种配置项，详见[https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md](https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md)。
 
-EventBus已添加的配置项，为了不影响消息中间件的自动化处理机制，请勿更改以下参数：
-- "allow.auto.create.topics"： "true"
+EventBus已添加如下配置项：
 - "enable.auto.offset.store"： "false"
 - "enable.auto.commit"： "true"
 - "auto.offset.reset"："earliest"
@@ -70,6 +69,7 @@ EventBus:
   Kafka:
     Properties:
       - ["bootstrap.servers", "localhost:9092"]
+      - ["allow.auto.create.topics", "true"]
 ```
 
 ```c#

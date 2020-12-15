@@ -1,6 +1,6 @@
 # Publish
 
-首先需要定义事件，事件分为`普通事件`和`延迟事件`，普通事件就是发出去以后，事件订阅方会立刻收到事件（不考虑网络等延迟），延迟事件是需要再指定时间执行的事件，比如订单30分钟未付款需要关闭订单。普通事件需要实现接口`IEvent`，延迟事件需要实现`IDelayEvent`，实际上这2个接口没有任何方法定义，仅仅是为了定义事件标记并约束事件发布和处理。
+首先需要定义事件，事件分为`普通事件`和`延迟事件`，普通事件就是发出去以后，事件订阅方会立刻收到事件（不考虑网络等延迟），延迟事件是需要再指定时间执行的事件，比如订单30分钟未付款需要关闭订单。事件类需要实现接口`IEvent`。
 
 延迟事件是基于本地延迟，并非基于消息中间件延迟，这也是为了最大程度保证消息可靠传输，避免延迟过程中因为消息中间件挂掉而导致的消息无法消费。延迟事件同样适用于分布式事务最终一致性，但如果延迟事件处理类处理异常由重试器介入处理后，那么最终的延迟执行时间和期望的延迟时间就会产生较大的差异，是否忽略这里的时间差需要由具体的业务来决定。比如订单30分钟未付款需要关闭订单，30分钟后关闭订单出现了异常，最后由重试器到了40分钟后才关闭，也不影响订单，那么认为这个时间差可以容忍。又比如双11啦，发布一个延迟事件，晚上12点叫醒我起来买买买，只有1分钟时间，过了就买不到了，那么这种情况可以在事件处理类中，自行根据当前时间、事件发送时间、延迟执行时间等要素，自行决定业务如何处理。
 
@@ -8,15 +8,15 @@
 
 ```c#
 
-    // 定义普通事件，实现接口IEvent
+    // 新用户注册完成事件，实现接口IEvent
     public class NewUserEvent : IEvent
     {
         public string Id { get;set; }
         public string Name { get; set; }
     }
     
-    // 定义延迟事件，实现接口IDelayEvent
-    public class NewUserPromotionEvent : IDelayEvent
+    // 定义新用户注册延迟活动推送事件
+    public class NewUserPromotionEvent : IEvent
     {
         public string Id { get;set; }
         public string Name { get; set; }
@@ -64,12 +64,12 @@
             ITransactionContext? transactionContext,
             IDictionary<string, string>? items = null,
             CancellationToken cancellationToken = default)
-            where TEvent : IDelayEvent;
+            where TEvent : IEvent;
     }
 ```
 
 - `TEvent @event`： 事件实例对象。
-- `DateTimeOffset delayAt`： 事件延迟执行时间，必须是5秒以后。
+- `DateTimeOffset delayAt`： 事件延迟执行时间，小于等于当前时间时，将作为非延迟事件处理。
 - `ITransactionContext? transactionContext`：本地事务上下文对象，如果仅仅作为事件总线使用，不需要考虑分布式事务最终一致性，可以传`null`。关系型数据库此接口的实现类为`RelationDbStorageTransactionContext`（需引入包`Shashlik.EventBus.RelationDbStorage`）。
 - `IDictionary<string, string>? items`： 事件发布的附加数据，一些额外的数据或者同一事件需要一些动态的数据传输可以使用此参数，EventBus已默认添加以下附加数据，**调用时请勿重复**：
     -  "eventbus-msg-id"： 消息id
@@ -150,7 +150,7 @@
             TEvent @event,
             DateTimeOffset delayAt,
             IDictionary<string, string>? items = null,
-            CancellationToken cancellationToken = default) where TEvent : IDelayEvent;
+            CancellationToken cancellationToken = default) where TEvent : IEvent;
 
         /// <summary>
         /// 从DbContext中获取ITransactionContext

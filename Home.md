@@ -12,7 +12,7 @@ Shashlik.EventBus 顾名思义，.NET 事件总线，同时也是分布式事务
 说起.NET 分布式事务和事件总线，首先应该提到必须就是[CAP](https://github.com/dotnetcore/CAP)，诚然`CAP`是一款优秀的框架，采用基于本地消息表的异步确保来达到最终一致性的的分布式事务解决方案也是非常经典，被广泛应用的方案。我也是从`CAP 2.0`版本就开始使用，也算是半个忠实用户。那我为什么还是吃饱了撑的要开发 Shashlik.EventBus 呢？这得在`CAP`使用的过程中产生的问题说起，PS：这里不是要数落`CAP`，希望杨大别怪罪，只是对`CAP`的一些设计思路不太认同。Shashlik.EventBus 也不是`CAP`的弥补，更不是`CAP`的副本，而且基于本地消息表的分布式事务的另一个实现。
 
 - `CAP`对事务的入侵太强。
-- 比较繁琐的事件、事件消费者定义。
+- 比较繁琐的生产与消费定义（基于特性）。
 - 缺少必要的测试，我在生产环境经历过几个比较严重的 BUG，具体不细谈。
 - 缺少延迟事件功能，`CAP`也有issue提过此功能，但杨大的解释是可以集成`Hangfire+CAP`的方式，这个我持保留意见。
 
@@ -36,7 +36,7 @@ Shashlik.EventBus 顾名思义，.NET 事件总线，同时也是分布式事务
 
 ## 架构
 
-![eventbus](./pictures/eventbus.jpg)
+![eventbus](https://raw.githubusercontent.com/dotnet-shashlik/shashlik.eventbus/main/pictures/eventbus.jpg)
 
 **EventBus不能保证业务消息的幂等性，为了保证消息的可靠传输，EventBus以及消息中间件对消息QOS处理等级必须为`At least once`：至少达到一次，一般消息中间件都需要开启消息持久化避免消息丢失。简单的说就是一个事件处理类可能处理多次同一个事件，比如用户订单付款完成为一个事件，付款完成后需要修改订单状态为待发货，那么在事件处理类中可能收到多次这个订单的付款完成事件，那么业务的幂等性处理就可以使用悲观锁，判断订单状态，如果订单状态已经为待发货，则直接返回并忽略本次事件响应。**
 
@@ -80,22 +80,21 @@ Shashlik.EventBus 顾名思义，.NET 事件总线，同时也是分布式事务
             r.UserName = "rabbit";
             r.Password = "123123";
         });
-        
 ```
 
 2. 定义事件
 
 ```c#
 
-    // 定义普通事件，实现接口IEvent
+    // 新用户注册完成事件，实现接口IEvent
     public class NewUserEvent : IEvent
     {
         public string Id { get;set; }
         public string Name { get; set; }
     }
     
-    // 定义延迟事件，实现接口IDelayEvent
-    public class NewUserPromotionEvent : IDelayEvent
+    // 定义新用户注册延迟活动推送事件
+    public class NewUserPromotionEvent : IEvent
     {
         public string Id { get;set; }
         public string Name { get; set; }
@@ -201,11 +200,11 @@ public class UserManager
 - `IMessageReceiveQueueProvider`：消息接收处理队列。
 - `IEventHandlerInvoker`：事件处理执行器。
 - `IEventNameRuler`：事件名称规则生成。
-- `IEventHandlerNameRuler`：事件处理类名称规则生成。。
+- `IEventHandlerNameRuler`：事件处理名称规则生成。
 - `IEventHandlerFindProvider`：事件处理类查找器
-- `IMessageListenerFactory`：消息监听器工厂方法。
+- `IMessageListener`：消息监听处理器。
 - `IReceivedDelayEventProvider`：已接收的延迟事件处理。
-- `IExpiredMessageProvider`：已过期删除处理。
+- `IExpiredMessageProvider`：已过期消息删除处理。
 - `IMessageStorageInitializer`：存储介质初始化。
 - `IMessageStorage`：消息存储、读取等操作。
 - `IMessageSender`：消息发送器。
@@ -221,3 +220,7 @@ public class UserManager
         .AddMemoryStorage();
 
 ```
+
+## Wiki
+
+[Wiki](https://github.com/dotnet-shashlik/shashlik.eventbus/wiki)
