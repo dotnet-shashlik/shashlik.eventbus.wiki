@@ -129,7 +129,7 @@ public class UserManager
             await EventPublisher.PublishAsync(new NewUserEvent{
                 Id = user.Id,
                 Name = input.Name
-            }, DbContext.GetTransactionContext());
+            }, DbContext. ());
 
             // 发布延迟事件
             // 通过ef扩展，直接使用DbContext发布事件，自动使用当前上下文事务
