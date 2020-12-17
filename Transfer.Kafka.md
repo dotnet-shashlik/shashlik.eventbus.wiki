@@ -51,7 +51,7 @@ Nuget： `Shashlik.EventBus.Kafka`。
     }
 ```
 
-**需要kafka版本>= 0.11.0.0，且配置`auto.create.topics.enable=true`，这样才能自动创建topic。**
+**推荐使用0.11.0.0以上版本，且broker配置`auto.create.topics.enable=true`，然后配置文件加入`["allow.auto.create.topics", "true"]`，这样可以自动创建topic。**
 
 关于kafka的各种配置项，详见[https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md](https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md)。
 
@@ -73,5 +73,5 @@ EventBus:
 ```
 
 ```c#
-.AddKafka(Configuration.GetSection("EventBus:Kafka"))
+  .AddKafka(Configuration.GetSection("EventBus:Kafka"))
 ```
