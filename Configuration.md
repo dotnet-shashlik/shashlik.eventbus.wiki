@@ -11,6 +11,15 @@ Shashlik EventBus 主要依赖有消息存储介质和消息传输中间件，�
         .AddMemoryStorage();
 ```
 
+自定义配置:
+```c#
+    service
+        .AddEventBus(options => {
+            // 自定义配置
+        });
+
+```
+
 ## `EventBusOptions` 配置项
 
 ### `Environment` 运行环境
@@ -57,8 +66,3 @@ Shashlik EventBus 主要依赖有消息存储介质和消息传输中间件，�
 
 - 默认值: 24 * 3
 - 参数说明：单位`小时`，为了减少存储介质的数据压力，为定时删除已过期的成功数据。
-
-### `DelayAtMinSeconds` 延迟事件最小延迟时间差
-
-- 默认值: 5
-- 参数说明：单位`秒`，也就是延迟时间必须是5秒以后，否则会给出异常。

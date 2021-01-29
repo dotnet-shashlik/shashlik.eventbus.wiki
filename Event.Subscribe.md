@@ -32,7 +32,7 @@ IEventHandler：
     // 用于发送短信
     public class NewUserEventForSmsHandler : IEventHandler<NormalEvent>
     {
-        public async Task Execute(NormalEvent @event, IDictionary<string, string> items)
+        public async Task Execute(NormalEvent @event, IDictionary<string, string> addtionalItems)
         {
             // 发送短信...
         }
