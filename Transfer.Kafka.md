@@ -55,7 +55,8 @@ Nuget： `Shashlik.EventBus.Kafka`。
 
 关于kafka的各种配置项，详见[https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md](https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md)。
 
-EventBus已添加如下配置项：
+默认配置：
+- "bootstrap.servers": "localhost"
 - "enable.auto.offset.store"： "false"
 - "enable.auto.commit"： "true"
 - "auto.offset.reset"："earliest"
@@ -68,10 +69,10 @@ EventBus已添加如下配置项：
 EventBus:
   Kafka:
     Properties:
-      - ["bootstrap.servers", "localhost:9092"]
-      - ["allow.auto.create.topics", "true"]
+      "bootstrap.servers": "localhost:9092"
+      "allow.auto.create.topics": "true"
 ```
 
 ```c#
-  .AddKafka(Configuration.GetSection("EventBus:Kafka"))
+  services.AddKafka(Configuration.GetSection("EventBus:Kafka"))
 ```
