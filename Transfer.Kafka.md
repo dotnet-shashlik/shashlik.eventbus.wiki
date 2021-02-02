@@ -47,7 +47,13 @@ Nuget： `Shashlik.EventBus.Kafka`。
         /// <summary>
         /// see: https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md
         /// </summary>
-        public List<string[]> Properties { get; set; } = new List<string[]>();
+        public IDictionary<string, string> Properties { get; set; } = new Dictionary<string, string>
+        {
+            {"bootstrap.servers", "localhost"},
+            {"enable.auto.offset.store", "false"},
+            {"enable.auto.commit", "true"},
+            {"auto.offset.reset", "earliest"},
+        };
     }
 ```
 
