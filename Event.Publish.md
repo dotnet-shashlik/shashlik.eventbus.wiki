@@ -51,7 +51,7 @@
 
 ## `XaTransactionContext` XA分布式事务上下文
 
-`XaTransactionContext`主要用于`TransactionScope`创建的分布式事务，获取当时：`XaTransactionContext.Current`，这里对事务的是否提交判断会延迟到`TransactionScope`的Dispose后，所以你创建`TransactionScope`必须Dispose，这也是应该的。**。
+`XaTransactionContext`主要用于`TransactionScope`创建的分布式事务，获取方式：`XaTransactionContext.Current`，这里对事务的是否提交判断会延迟到`TransactionScope`的Dispose后，所以你创建`TransactionScope`必须Dispose，这也是应该的。**。
 
 # 事件发布
 
