@@ -57,8 +57,6 @@ Nuget： `Shashlik.EventBus.Kafka`。
     }
 ```
 
-**推荐使用0.11.0.0以上版本，且broker配置`auto.create.topics.enable=true`，然后配置文件加入`["allow.auto.create.topics", "true"]`，这样可以自动创建topic。**
-
 关于kafka的各种配置项，详见[https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md](https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md)。
 
 默认配置：
@@ -68,6 +66,7 @@ Nuget： `Shashlik.EventBus.Kafka`。
 - "auto.offset.reset"："earliest"
 - "group.id"： {event handler name}
 
+**`enable.auto.offset.store`/`enable.auto.commit`/`auto.offset.reset`这几项配置请勿覆盖，否则会影响消息的接收确认机制。**
 
 通过配置文件配置，例：
 
