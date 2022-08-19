@@ -58,3 +58,9 @@ IEventHandler：
         }
     }    
 ```
+
+# EventBusNameAttribute
+
+事件名称/事件处理类名称定义，对应消息队列中的routingKey/topic、queue/groupId，不使用此特性时，默认命名规则为`Type.Name`.`Environment`。
+例:`[EventBusName("new_user_event_for_sms_handler")]public class NewUserEventForSmsHandler`，以RabbitMQ/Production为例，将绑定到队列`new_user_event_for_sms_handler.Production`。
+例:`public class NewUserEventForSmsHandler`，以RabbitMQ/Production为例，将绑定到队列`NewUserEventForSmsHandler.Production`。

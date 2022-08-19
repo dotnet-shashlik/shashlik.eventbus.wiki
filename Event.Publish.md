@@ -25,6 +25,13 @@
 
 ```
 
+# EventBusNameAttribute
+
+事件名称/事件处理类名称定义，对应消息队列中的routingKey/topic、queue/groupId，不使用此特性时，默认命名规则为`Type.Name`.`Environment`。
+例:`[EventBusName("new_user_event")]public class NewUserEvent`，以RabbitMQ/Production为例，将路由到`new_user_event.Production`。
+例:`public class NewUserEvent`，以RabbitMQ/Production为例，将路由到`NewUserEvent.Production`。
+
+
 # 最终一致性
 
 ![eventbus](./pictures/eventbus.jpg)
