@@ -36,7 +36,7 @@
 
 # 最终一致性
 
-![eventbus](./pictures/eventbus.jpg)
+![eventbus](https://raw.githubusercontent.com/dotnet-shashlik/shashlik.eventbus/main/pictures/eventbus.jpg)
 
 如图所示，消息数据需要和业务数据在同一的事务中进行提交或者回滚，最后Shashlik.EventBus会检查消息数据是否已提交，如果已提交才会执行真正的消息发送。所以要求事务的隔离级别最低为**读已提交(RC)**。
 
