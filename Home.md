@@ -8,3 +8,4 @@
 - [SqlServer存储](./Storage.SqlServer)
 - [Kafka消息传输](./Transfer.Kafka)
 - [RabbitMQ消息传输](./Transfer.RabbitMQ)
+- [Dashboard](./Dashboard)
