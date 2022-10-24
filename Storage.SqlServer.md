@@ -50,8 +50,8 @@ Nuget： `Shashlik.EventBus.SqlServer`。
 
 ## 配置项
 
-- `Schema`：数据库模式名称，默认值`eventbus`。PostgreSql v9.2及以下需要设置为`public`，因为9.2及以下不支持`CREATE SCHEMA IF NOT EXISTS`语法。
-- `PublishedTableName`：已发布消息表名，默认值`eventbus_published`。
-- `ReceivedTableName`：已接收消息表名，默认值`eventbus_published`。
+- `Schema`：数据库模式名称，默认值`eventbus`
+- `PublishedTableName`：已发布消息表名，默认值`published`。
+- `ReceivedTableName`：已接收消息表名，默认值`received`。
 - `DbContextType`：EF数据库上下文类型，无默认值，和`ConnectionString`必须配置其中一项。
 - `ConnectionString`：数据库连接字符串，无默认值，有`DbContextType`参数时，此参数无效。
