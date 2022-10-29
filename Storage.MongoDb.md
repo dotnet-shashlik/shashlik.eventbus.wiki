@@ -49,3 +49,11 @@ Nuget： `Shashlik.EventBus.MongoDb`。
 - `ReceivedCollectionName`：已接收消息集合名称，默认值`eventbus_received`
 - `DataBase`：数据库名称，默认值`eventbus`
 - `ConnectionString`：MongoDb数据库连接字符串，默认值`mongodb://localhost`
+
+
+## 事务上下文
+
+`MongoDb`事务支持需要集群支持，其事务上下文获取方式有：
+
+1. `new MongoDbTransactionContext(clientSessionHandle)`
+2. `clientSessionHandle.GetTransactionContext()`
