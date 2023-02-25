@@ -4,7 +4,7 @@ Nuget： `Shashlik.EventBus.Dashboard`。
 
 ![dashboard](https://raw.githubusercontent.com/dotnet-shashlik/shashlik.eventbus/main/pictures/dashboard.png)
 
-[demo->](https://github.com/dotnet-shashlik/shashlik.eventbus/blob/v2.1.0/src/samples/Shashlik.Dashboard.Demo/Program.cs)
+[demo->](https://github.com/dotnet-shashlik/shashlik.eventbus/blob/main/src/samples/Shashlik.Dashboard.Demo/Program.cs)
 
 ## 配置
 
