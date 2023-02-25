@@ -149,7 +149,7 @@
 例 `XaTransactionContext`:
 ```c#
 
-    using var scope = new TransactionScope();
+    using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
     using var conn = new MySqlConnection("...");
     await conn.OpenAsync();
     try
