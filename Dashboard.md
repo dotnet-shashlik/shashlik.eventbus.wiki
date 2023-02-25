@@ -41,8 +41,24 @@ Nuget： `Shashlik.EventBus.Dashboard`。
 
 一个默认提供的基于Cookie的Secret认证，进入Dashboard页面时，首先检查Cookie值是否有效，无效则认证通过，无效则跳转至Secret认证页面，认证成功将使用DataProtection将Secret进行加密后存储在Cookie中。
 
-
 DataProtection仅使用默认配置，如果您的应用是分布式的，应该考虑分布式场景下的DataProtection的配置，例如使用Redis或者EfCore来存储密钥链，更多关于DataProtection的存储配置详见[官方文档](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/implementation/key-storage-providers?view=aspnetcore-6.0&tabs=visual-studio)。
+
+Cookie默认仅设置过期时间2个小时，希望进一步提高Cookie安全，防止CSRF攻击的，可以配置`SameSite = SameSiteMode.Strict`。
+
+```c#
+    .AddDashboard(options =>
+    {
+        // 指定认证类
+        // options.UseAuthenticate<SecretCookieAuthenticate>();
+        // 使用Secret认证
+        options.UseSecretAuthenticate("<your secret>", null,  _ => new CookieOptions
+        {
+            Expires = DateTimeOffset.Now.AddHours(2),
+            // 使用严格模式禁止三方跳转使用Cookie
+            SameSite = SameSiteMode.Strict
+        });
+    })
+```
 
 ## NOTE
 
