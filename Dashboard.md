@@ -33,7 +33,7 @@ Nuget： `Shashlik.EventBus.Dashboard`。
 - `DefaultUrlPrefix`：路由前缀，默认值`/eventBus`。
 - `AuthenticateProvider`：认证提供类，默认值`null`，需要实现`IEventBusDashboardAuthentication接口`，可以使用默认提供的Secret认证，`null`不需要认证。
 - `AuthenticateSecret`：使用`SecretCookieAuthenticate`认证时，用于认证的`Secret`，`SecretCookieAuthenticate`认证时不可为空。
-- `AuthenticateSecretCookieName`：使用`SecretCookieAuthenticate`认证时，用于存户Cookie认证的名称，默认值`shashlik-eventbus-secret`。
+- `AuthenticateSecretCookieName`：使用`SecretCookieAuthenticate`认证时，用于存储Cookie认证的名称，默认值`shashlik-eventbus-secret`。
 - `AuthenticateSecretCookieOptions`：使用`SecretCookieAuthenticate`认证时，Cookie的配置选项提供函数，默认仅配置过期时间2个小时。
 
 
