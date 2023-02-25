@@ -43,3 +43,7 @@ Nuget： `Shashlik.EventBus.Dashboard`。
 
 
 DataProtection仅使用默认配置，如果您的应用是分布式的，应该考虑分布式场景下的DataProtection的配置，例如使用Redis或者EfCore来存储密钥链，更多关于DataProtection的存储配置详见[官方文档](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/implementation/key-storage-providers?view=aspnetcore-6.0&tabs=visual-studio)。
+
+## NOTE
+
+Dashboard目前仅支持单节点，分布式支持规划中，敬请期待！
