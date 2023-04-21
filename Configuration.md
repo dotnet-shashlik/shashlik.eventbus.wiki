@@ -66,3 +66,8 @@ Shashlik EventBus 主要依赖有消息存储介质和消息传输中间件，�
 
 - 默认值: 72
 - 参数说明：单位`小时`，为了减少存储介质的数据压力，会定时删除已过期的成功数据。
+
+### `HandlerServiceLifetime` 注册生命周期类型
+
+- 默认值: Transient
+- 参数说明：事件处理类注册的Service类型，默认值`Transient`。
