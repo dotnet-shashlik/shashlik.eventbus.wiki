@@ -7,6 +7,7 @@
 - [PostgreSql](./Storage.PostgreSql)
 - [SqlServer](./Storage.SqlServer)
 - [MongoDb](./Storage.MongoDb)
+- [Sqlite](./Storage.Sqlite)
 - [Kafka](./Transfer.Kafka)
 - [RabbitMQ](./Transfer.RabbitMQ)
 - [Redis](./Transfer.Redis)
