@@ -27,10 +27,3 @@
 - [扩展接口](./Extensibility)
 
 ---
-
-**已废弃页面：**
-
-- ~~[MySql](./Storage.MySql)~~ → 已合并到 [关系型数据库存储](./Storage.RelationDb)
-- ~~[PostgreSql](./Storage.PostgreSql)~~ → 已合并到 [关系型数据库存储](./Storage.RelationDb)
-- ~~[SqlServer](./Storage.SqlServer)~~ → 已合并到 [关系型数据库存储](./Storage.RelationDb)
-- ~~[Sqlite](./Storage.Sqlite)~~ → 已合并到 [关系型数据库存储](./Storage.RelationDb)
