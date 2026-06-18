@@ -4,9 +4,13 @@ NuGet：`Shashlik.EventBus.RelationDbStorage`
 
 **所有关系型数据库（MySQL / PostgreSQL / SqlServer / Sqlite / Oracle 等）已统一到本包**，不再需要为每种数据库引入独立存储包。
 
+## 说明
+
+`Shashlik.EventBus.RelationDbStorage` 基于 FreeSql 实现跨数据库支持，**FreeSql 仅在 EventBus 内部使用，对业务系统本身无侵入**。你的业务代码可以继续使用 EF Core、Dapper 或任何其他 ORM，互不影响。唯一需要做的就是在项目中引入 FreeSql 对应数据库的 Provider 包，确保 EventBus 内部能够正确连接数据库。
+
 ## ⚠️ FreeSql Provider 驱动一致性
 
-RelationDbStorage 基于 FreeSql 实现跨数据库支持，需自行引入对应数据库的 FreeSql Provider 包。
+需自行引入对应数据库的 FreeSql Provider 包。
 
 FreeSql Provider 文档：https://freesql.net/guide/freesql-provider-mysqlconnector.html
 
