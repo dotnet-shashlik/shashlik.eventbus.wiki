@@ -1,83 +1,88 @@
 # Kafka
 
-Nuget： `Shashlik.EventBus.Kafka`。
+NuGet：`Shashlik.EventBus.Kafka`
 
-## 注册Kafka消息传输
+## 注册方式
 
-```c#
+### 方式一：最简配置（仅指定 server）
 
-        /// <summary>
-        /// 使用配置节点初始化kafak
-        /// </summary>
-        /// <param name="eventBusBuilder"></param>
-        /// <param name="configurationSection"></param>
-        /// <returns></returns>
-        public static IEventBusBuilder AddKafka(this IEventBusBuilder eventBusBuilder, IConfigurationSection configurationSection);
-
-        /// <summary>
-        /// 手动配置kafka数据
-        /// </summary>
-        /// <param name="eventBusBuilder"></param>
-        /// <param name="action"></param>
-        /// <returns></returns>
-        public static IEventBusBuilder AddKafka(this IEventBusBuilder eventBusBuilder, Action<EventBusKafkaOptions> action);
-
-        /// <summary>
-        /// 使用最简化配置server初始化kafka
-        /// </summary>
-        /// <param name="eventBusBuilder"></param>
-        /// <param name="server">kafka bootstrap server</param>
-        /// <returns></returns>
-        public static IEventBusBuilder AddKafka(this IEventBusBuilder eventBusBuilder, string server);
-
-        /// <summary>
-        /// 注册kafak核心服务
-        /// </summary>
-        /// <param name="eventBusBuilder"></param>
-        /// <returns></returns>
-        public static IEventBusBuilder AddKafkaCore(this IEventBusBuilder eventBusBuilder)
-
+```csharp
+services.AddEventBus()
+    .AddKafka("localhost:9092");
 ```
 
-## 配置项
+### 方式二：手动配置
 
-```c#
-    public class EventBusKafkaOptions
+```csharp
+services.AddEventBus()
+    .AddKafka(r =>
     {
-        /// <summary>
-        /// see: https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md
-        /// </summary>
-        public IDictionary<string, string> Properties { get; set; } = new Dictionary<string, string>
-        {
-            {"bootstrap.servers", "localhost"},
-            {"enable.auto.offset.store", "false"},
-            {"enable.auto.commit", "true"},
-            {"auto.offset.reset", "earliest"},
-        };
-    }
+        r.AddOrUpdate("bootstrap.servers", "localhost:9092");
+        r.AddOrUpdate("allow.auto.create.topics", "true");
+    });
 ```
 
-关于kafka的各种配置项，详见[https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md](https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md)。
+### 方式三：通过配置文件
 
-默认配置：
-- "bootstrap.servers": "localhost"
-- "enable.auto.offset.store"： "false"
-- "enable.auto.commit"： "true"
-- "auto.offset.reset"："earliest"
-- "group.id"： {event handler name}
+```csharp
+services.AddEventBus()
+    .AddKafka(configuration.GetSection("Kafka"));
+```
 
-**`enable.auto.offset.store`/`enable.auto.commit`/`auto.offset.reset`这几项配置请勿覆盖，否则会影响消息的接收确认机制。**
-
-通过配置文件配置，例：
+配置文件示例：
 
 ```yaml
-EventBus:
-  Kafka:
-    Properties:
-      "bootstrap.servers": "localhost:9092"
-      "allow.auto.create.topics": "true"
+Kafka:
+  Properties:
+    "bootstrap.servers": "localhost:9092"
+    "allow.auto.create.topics": "true"
+  TopicNumPartitions: 3
+  TopicReplicationFactor: 1
+  ConsumerPoolSize: 4
 ```
 
-```c#
-  services.AddKafka(Configuration.GetSection("EventBus:Kafka"))
+### 方式四：自定义 Kafka 配置字典
+
+```csharp
+services.AddEventBus()
+    .AddKafka(new Dictionary<string, string>
+    {
+        { "bootstrap.servers", "localhost:9092" }
+    });
 ```
+
+## 配置项 EventBusKafkaOptions
+
+| 配置项 | 默认值 | 说明 |
+|--------|--------|------|
+| `Properties` | 见下方 | Kafka 配置字典，详见 [librdkafka 配置](https://github.com/edenhill/librdkafka/blob/master/CONFIGURATION.md) |
+| `TopicNumPartitions` | `-1` | 创建新 topic 时的分区数量，-1 使用 broker 默认值 |
+| `TopicReplicationFactor` | `-1` | 创建新 topic 时的副本集数量，-1 使用 broker 默认值，需考虑 broker 数量 |
+| `ConsumerPoolSize` | `4` | 每个 EventHandler 的消费者池大小 |
+| `ConfigTopic` | `null` | 自定义 topic 创建配置，优先级高于 `TopicNumPartitions` 和 `TopicReplicationFactor` |
+
+### Properties 默认值
+
+```csharp
+{
+    { "bootstrap.servers", "localhost" },
+    { "enable.auto.offset.store", "false" },  // 不要覆盖
+    { "enable.auto.commit", "true" },          // 不要覆盖
+    { "auto.offset.reset", "earliest" },       // 不要覆盖
+    { "request.required.acks", "-1" }          // producer 阻塞确认
+}
+```
+
+> **以下配置项请勿覆盖，否则会影响消息的接收确认机制：**
+> - `enable.auto.offset.store`
+> - `enable.auto.commit`
+> - `auto.offset.reset`
+>
+> `group.id` 由框架自动设置为 EventHandler 名称，也请勿覆盖。
+
+## 内部机制
+
+- 生产者使用 Producer 池，用完归还
+- 消费者按 `ConsumerPoolSize` 创建多个 Consumer
+- 消息处理成功后才 `StoreOffset` 提交偏移量，失败不提交，下次继续消费
+- 自动创建 topic（如 broker 允许）

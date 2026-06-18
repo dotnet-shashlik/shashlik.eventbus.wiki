@@ -1,37 +1,59 @@
 # Pulsar
 
-Nuget： `Shashlik.EventBus.Pulsar`。
+NuGet：`Shashlik.EventBus.Pulsar`
 
-## 注册Pulsar消息传输
+## 注册方式
 
-```c#
+### 方式一：手动配置
 
-        /// <summary>
-        /// 使用配置节点初始化Pulsar
-        /// </summary>
-        /// <param name="eventBusBuilder"></param>
-        /// <param name="configurationSection"></param>
-        /// <returns></returns>
-        public static AddPulsar AddRabbitMQ(this IEventBusBuilder eventBusBuilder, IConfigurationSection configurationSection);
-
-        /// <summary>
-        /// 手动配置Pulsar数据
-        /// </summary>
-        /// <param name="eventBusBuilder"></param>
-        /// <param name="action"></param>
-        /// <returns></returns>
-        public static IEventBusBuilder AddPulsar(this IEventBusBuilder eventBusBuilder, Action<EventBusKafkaOptions> action);
-
-        /// <summary>
-        /// 注册Pulsar核心服务
-        /// </summary>
-        /// <param name="eventBusBuilder"></param>
-        /// <returns></returns>
-        public static IEventBusBuilder AddPulsarCore(this IEventBusBuilder eventBusBuilder)
-
+```csharp
+services.AddEventBus()
+    .AddPulsar(r =>
+    {
+        r.ServiceUrl = "pulsar://localhost:6650";
+    });
 ```
 
-## 配置项
+### 方式二：通过配置文件
 
-- `ServiceUrl`：服务地址，默认值`pulsar://localhost`
-- `PulsarClientFactory`：pulsar client实例获取工厂，比`ServiceUrl`优先级更高，默认值null
+```csharp
+services.AddEventBus()
+    .AddPulsar(configuration.GetSection("Pulsar"));
+```
+
+配置文件示例：
+
+```yaml
+Pulsar:
+  ServiceUrl: "pulsar://localhost:6650"
+  ConsumerPoolSize: 4
+```
+
+### 方式三：自定义 PulsarClient 工厂
+
+```csharp
+services.AddEventBus()
+    .AddPulsar(r =>
+    {
+        r.PulsarClientFactory = serviceProvider =>
+        {
+            return new PulsarClientBuilder()
+                .ServiceUrl("pulsar://localhost:6650")
+                .Build();
+        };
+    });
+```
+
+## 配置项 EventBusPulsarOptions
+
+| 配置项 | 默认值 | 说明 |
+|--------|--------|------|
+| `ServiceUrl` | `pulsar://localhost` | 服务地址 |
+| `ConsumerPoolSize` | `4` | 每个 EventHandler 的消费者池大小 |
+| `PulsarClientFactory` | `null` | 自定义 PulsarClient 实例工厂，优先级高于 `ServiceUrl` |
+
+## 内部机制
+
+- 生产者使用 Producer 池，用完归还；发送失败时标记 Producer 无效，归还时丢弃
+- 消费者按 `ConsumerPoolSize` 创建多个 Consumer
+- 消息处理成功后 `AcknowledgeAsync`，失败则 `NegativeAcknowledgeAsync`

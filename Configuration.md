@@ -1,73 +1,112 @@
-# Configuration
+# 配置参考
 
-Shashlik EventBus 主要依赖有消息存储介质和消息传输中间件，消息存储介质通常使用关系型数据库，因为对 ACID 事务有良好的支持，**值得注意的是，对数据库的事务隔离级别最低要求为`Read Committed`**，否则会影响对事务已提交的判断，从而导致不可预估的后果。
+Shashlik EventBus 主要依赖消息存储介质和消息传输中间件。消息存储介质通常使用关系型数据库，因为对 ACID 事务有良好的支持，**对数据库的事务隔离级别最低要求为 `Read Committed`**，否则会影响对事务已提交的判断。
 
-最简配置，即使用内存存储和内存消息：
+## 注册方式
 
-```c#
-    service
-        .AddEventBus()
-        .AddMemoryQueue()
-        .AddMemoryStorage();
+最简配置（内存存储 + 内存队列，仅适用于测试）：
+
+```csharp
+services.AddEventBus()
+    .AddMemoryQueue()
+    .AddMemoryStorage();
 ```
 
-自定义配置:
-```c#
-    service
-        .AddEventBus(options => {
-            // 自定义配置
-        });
+自定义配置：
 
+```csharp
+services.AddEventBus(options => {
+    options.Environment = "Production";
+    options.RetryFailedMax = 60;
+});
 ```
 
-## `EventBusOptions` 配置项
+通过配置文件：
 
-### `Environment` 运行环境
+```csharp
+services.AddEventBus(configuration.GetSection("EventBus"))
+    .AddRelationDb(options => options.UseConnection(DataType.MySql, "连接字符串"))
+    .AddRabbitMQ(configuration.GetSection("RabbitMQ"));
+```
 
-- 默认值：Production
-- 参数说明：用于区分当前应用运行的环境，如果你有多个应用使用了相同的消息中间件和存储介质配置，或者说你的开发、测试环境都使用的同一套运行环境，您可以通过设置该值以区分，比如Development、Test。在存储的数据和注册到消息中间件的事件和事件处理类名称后都会加上此后缀。
+## EventBusOptions 配置项
 
-### `TransactionCommitTimeout` 确认事务是否已提交的超时时间
+### Environment 运行环境
 
-- 默认值：60
-- 参数说明：单位`秒`，当事件发布以后，EventBus会有相应的处理机来查询事件对应的本地事务是否已提交。这个查询时间不可能是无限的，在重试机开始工作前，必须完成确认。需要小于`StartRetryAfter`参数值。
+- 默认值：`Production`
+- 用于区分当前应用运行的环境。存储的数据和注册到消息中间件的事件/处理器名称后都会加上此后缀。如多个环境共用同一套消息中间件和存储，可通过此值区分。
 
-### `StartRetryAfter` 重试器介入处理的时间
+### TransactionCommitTimeout 事务提交等待超时
 
-- 默认值：300
-- 参数说明：单位`秒`，事件首次发布成功或接收成功以后，但是消息发送或者事件的业务处理失败，在5分钟以后，重试器开始对这条记录进行重试处理。
+- 默认值：`60`
+- 单位：秒
+- 发布事件后，EventBus 轮询 `ITransactionContext.IsDone()` 来确认事务是否已提交。该值为此轮询的超时时间。**必须小于 `StartRetryAfter`**。
 
-### `RetryLimitCount` 重试器单次处理数据量
+### StartRetryAfter 重试器介入时间
 
-- 默认值: 100
-- 参数说明：重试器单次处理数据量。
+- 默认值：`300`
+- 单位：秒
+- 消息首次发送或消费失败后，经过此时间重试器开始介入处理。
 
-### `RetryMaxDegreeOfParallelism` 重试器并行执行数量
+### RetryLimitCount 重试器单次处理数据量
 
-- 默认值: 5
-- 参数说明：重试器并行执行数量，重试数据量特别大时，可根据CPU内核数量做相应的调整。
+- 默认值：`200`
+- 重试器单次执行时读取的消息数量上限。
 
-### `RetryFailedMax` 事件最大重试次数
+### RetryMaxDegreeOfParallelism 重试器并行度
 
-- 默认值: 60
-- 参数说明：事件最大重试次数，超过最大重试次数后，需要人工介入该条记录进行干预。达到最大失败次数的记录不会被过期删除。
+- 默认值：`5`
+- 重试器并发执行数量，数据量大时可根据 CPU 内核数调整。
 
-### `RetryInterval` 失败记录重试间隔时间
+### RetryFailedMax 最大重试次数
 
-- 默认值: 120
-- 参数说明：单位`秒`，事件处理失败后，再次重试的时间间隔。
+- 默认值：`60`
+- 最小值：`5`
+- 超过最大重试次数后需要人工介入。达到最大失败次数的记录不会被过期删除。
 
-### `LockTime` 执行重试操作时,锁定时长
+### RetryInterval 重试间隔
 
-- 默认值: 110
-- 参数说明：单位`秒`，重试器处理数据时为了避免并发处理，会将数据进行锁定，该值配置锁定的时长，需要小于`RetryInterval`。
+- 默认值：`5`
+- 单位：秒
+- 重试器两次执行之间的间隔时间。
 
-### `SucceedExpireHour` 处理成功的消息过期删除时间
+### LockTime 重试锁定时长
 
-- 默认值: 72
-- 参数说明：单位`小时`，为了减少存储介质的数据压力，会定时删除已过期的成功数据。
+- 默认值：`60`
+- 单位：秒
+- 重试器处理数据时通过乐观锁锁定消息，防止多实例重复处理。**必须小于 `RetryInterval`**。
 
-### `HandlerServiceLifetime` 注册生命周期类型
+### MessageExpireHour 成功消息过期时间
 
-- 默认值: Transient
-- 参数说明：事件处理类注册的Service类型，默认值`Transient`。
+- 默认值：`72`
+- 单位：小时
+- 处理成功的消息在此时间后被过期清理器删除，减少存储压力。失败消息永不过期。
+
+### DelayedMessageToleranceSeconds 延迟消息容忍度
+
+- 默认值：`3`
+- 单位：秒
+- 延迟消息到达执行时间点后，若距离执行时间已不足此秒数，则变成立即执行，避免 Timer 调度精度问题。
+
+### HandlerServiceLifetime 处理器 DI 生命周期
+
+- 默认值：`Transient`
+- 事件处理器注册到 DI 容器的生命周期类型。
+
+## 参数约束关系
+
+启动时通过 `EventBusOptionsValidation` 校验参数，以下约束必须满足：
+
+| 约束 | 说明 |
+|------|------|
+| `TransactionCommitTimeout > 0` | 事务等待必须有效 |
+| `StartRetryAfter > 0` | 重试介入时间必须有效 |
+| `TransactionCommitTimeout < StartRetryAfter` | 否则发布路径在重试路径启动前就放弃了 |
+| `RetryInterval > 0` | 重试间隔必须有效 |
+| `LockTime > 0` | 锁定时长必须有效 |
+| `LockTime < RetryInterval` | 否则同一行在下次重试前锁未释放，会被重复拾取 |
+| `RetryFailedMax >= 5` | 最大重试次数不能太小 |
+| `RetryLimitCount > 0` | 单次数量必须有效 |
+| `RetryMaxDegreeOfParallelism > 0` | 并行度必须有效 |
+| `MessageExpireHour > 0` | 过期时间必须有效 |
+| `Environment` 非空 | 环境标识不能为空 |
