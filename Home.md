@@ -19,7 +19,8 @@
 - [RabbitMQ](./Transfer.RabbitMQ)
 - [Kafka](./Transfer.Kafka)
 - [Pulsar](./Transfer.Pulsar)
-- [Redis Stream](./Transfer.Redis)
+- [Redis Stream (FreeRedis)](./Transfer.Redis)
+- [Redis Stream (StackExchange.Redis)](./Transfer.StackExchangeRedis)
 
 ### 其他
 

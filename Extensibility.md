@@ -22,7 +22,7 @@ Shashlik.EventBus 提供 18 个可替换接口，覆盖从 ID 生成到消息收
 | `IEventNameRuler` | `DefaultNameRuler` | 事件名称规则，对应消息队列的 topic/routingKey |
 | `IEventHandlerNameRuler` | `DefaultNameRuler` | 事件处理器名称规则，对应消息队列的 queue/group |
 | `IMsgIdGenerator` | `GuidMsgIdGenerator` | 传输消息 ID 生成器（全局唯一） |
-| `IIdGenerator` | `YitIdGenerator` | 存储消息 ID 生成器（雪花 ID） |
+| `IIdGenerator` | `YitIdGenerator` | 存储消息 ID 生成器（雪花 ID），详见 [配置参考 - ID 生成器](./Configuration#id-生成器) |
 
 ### 序列化
 
