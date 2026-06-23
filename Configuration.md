@@ -98,25 +98,24 @@ services.AddEventBus(configuration.GetSection("EventBus"))
 Shashlik EventBus 内涉及两类 ID：
 
 - `IMsgIdGenerator`：传输消息 ID，全局唯一，字符串类型，默认 `GuidMsgIdGenerator`（GUID）。一般无需调整。
-- `IIdGenerator`：存储消息主键 ID，`long` 类型，作为关系型存储/消息存储表的主键列。**默认实现基于自定义雪花算法**，多实例部署时需要保证各实例 ID 不重复。
+- `IIdGenerator`：存储消息主键 ID，`long` 类型，作为关系型存储/消息存储表的主键列。**默认实现基于雪花算法**，多实例部署时需要保证各实例 ID 不重复。
 
-### 默认实现：雪花算法 (`SnowflakeIdGenerator`)
+### 默认实现
 
-- 包：`Shashlik.EventBus`（已默认引用）
-- 64 bit 布局：`1 bit 符号 | 41 bit 时间戳(毫秒) | 10 bit WorkerId | 12 bit 自增序号`
-- 自定义纪元：`2024-01-01 00:00:00 UTC`
-- 单实例单毫秒最多生成 4096 个 ID，最多支持 1024 个 Worker
-- 线程安全：实例内部 `lock` 串行化生成
-- WorkerId 来源（按优先级）：
-  1. 环境变量 `WORKER_ID`（`0` ~ `1023`）
-  2. 随机值（`Random.Shared.Next(0, 1024)`）
-- 时钟回退：检测到 `timestamp < _lastTimestamp` 时抛出 `InvalidOperationException`
-- 序列号回绕：单毫秒序号用尽后自旋到下一毫秒
-- 雪崩式调用安全：高速并发调用下 ID 仍单调递增且全局唯一（单实例范围内）
+- 包：`Shashlik.EventBus`（已默认引用，无需额外安装）
+- 框架启动时自动注册为 `IIdGenerator` 的默认实现
+- 适用于单实例部署；多实例部署时**各实例必须使用不同的 WorkerId**，否则可能产生重复 ID
 
-#### 自定义 WorkerId
+#### WorkerId 取值规则
 
-通过环境变量指定（最简）：
+按以下优先级选取 WorkerId：
+
+1. **环境变量 `WORKER_ID`**：必须是 `0` ~ `1023` 之间的整数。未设置或解析失败时进入下一步。
+2. **随机值**：框架启动时从 `0` ~ `1023` 之间随机分配一个 WorkerId。
+
+> **多实例部署必须显式设置 `WORKER_ID` 环境变量**（或使用下文 Redis 自动分配方案），否则随机值在多实例之间可能冲突，导致 ID 重复。
+
+#### 通过环境变量指定 WorkerId
 
 ```bash
 # bash / linux
@@ -128,25 +127,25 @@ export WORKER_ID=3
 $env:WORKER_ID = "3"
 ```
 
-或在 `Dockerfile` / `docker-compose.yml` 中设置：
+`docker-compose.yml` 示例：
 
 ```yaml
-environment:
-  - WORKER_ID=3
+services:
+  order-service:
+    environment:
+      - WORKER_ID=1   # 同一服务的不同实例必须分配不同值
 ```
-
-> **注意**：`WORKER_ID` 必须在 `[0, 1023]` 范围内，否则构造时抛出 `ArgumentOutOfRangeException`。
 
 #### 替换默认实现
 
+实现 `IIdGenerator` 接口并在 `AddEventBus` 之前注册：
+
 ```csharp
-// 自定义实现
 public class MyIdGenerator : IIdGenerator
 {
-    public long NextId() => /* ... */;
+    public long NextId() => /* 自定义生成逻辑 */;
 }
 
-// 在 AddEventBus 之前注册
 services.AddSingleton<IIdGenerator, MyIdGenerator>();
 
 services.AddEventBus()
@@ -154,52 +153,33 @@ services.AddEventBus()
     .AddRabbitMQ(/* ... */);
 ```
 
-由于框架内部用 `TryAddSingleton` 注册默认实现，先注册的自定义实现会优先解析到。
-
 ### 分布式部署：Redis WorkerId 自动分配
 
-单进程多实例部署时，若各实例使用随机 WorkerId 可能产生冲突。框架提供基于 Redis 分布式协调的 WorkerId 自动分配实现，通过 `SetNx` 抢占 0~1023 中空闲的 WorkerId 槽位。
+多实例部署时，手动管理 `WORKER_ID` 环境变量容易出错。框架提供基于 Redis 的 WorkerId 自动分配扩展，**通过 Redis 协调各实例自动获得唯一 WorkerId**，无需手动配置。
 
-#### FreeRedis 版本
+| 包 | 扩展方法 |
+|---|---|
+| `Shashlik.EventBus.Redis` | `AddRedisWorkerId` |
+| `Shashlik.EventBus.StackExchangeRedis` | `AddStackExchangeRedisWorkerId` |
 
-- 包：`Shashlik.EventBus.Redis`
-- 扩展方法：`AddRedisWorkerId`
-- 复用 Redis 连接：与 `AddRedisMQ` 共用 `EventBusRedisOptions.RedisClientFactory`，两者配合时使用同一 Redis 实例
-
-#### StackExchange.Redis 版本
-
-- 包：`Shashlik.EventBus.StackExchangeRedis`
-- 扩展方法：`AddStackExchangeRedisWorkerId`
-- 复用 Redis 连接：与 `AddStackExchangeRedisMQ` 共用 `EventBusStackExchangeRedisOptions.ConnectionMultiplexerFactory`
-
-#### 工作原理
-
-1. **抢占**：实例启动时从 `0` 起依次尝试 `SHASHLIK:EVENTBUS_WORKERID:{AppName}:{workerId}` 键的 `SetNx`，成功即获得该 WorkerId
-2. **续约**：每 30 秒（默认）通过 `Expire` 续约一次，避免被 Redis 误删
-3. **释放**：进程退出时（`IAsyncDisposable`）若 key 仍由本实例持有则 `Del` 删除
-4. **租约时长**：60 秒（默认），超过此时间未续约则其他实例可抢占
-5. **AppName 隔离**：不同 `AppName` 的 WorkerId 互不影响，便于多应用共用同一 Redis
+WorkerId 分配与 MQ 传输共用同一个 Redis 连接和同一个 options 类，可在同一次链式调用中开启。
 
 #### 注册示例（FreeRedis）
 
 ```csharp
-// 注册 RedisClient 单例
 services.AddSingleton(sp => new RedisClient("localhost:6379"));
 
 services.AddEventBus()
-    .AddRedisMQ()                 // MQ 传输
-    .AddRedisWorkerId(r =>         // WorkerId 分配
+    .AddRedisMQ()
+    .AddRedisWorkerId(r =>
     {
         r.AppName = "OrderService";
-        // 可选: 自定义 RedisClient 工厂
-        // r.RedisClientFactory = sp => sp.GetRequiredService<RedisClient>();
     });
 ```
 
 #### 注册示例（StackExchange.Redis）
 
 ```csharp
-// 注册 ConnectionMultiplexer 单例
 services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect("localhost:6379,abortConnect=false"));
 
@@ -211,7 +191,14 @@ services.AddEventBus()
     });
 ```
 
-> **最佳实践**：生产环境多实例部署推荐使用 `AddRedisWorkerId` / `AddStackExchangeRedisWorkerId`，避免手动管理 `WORKER_ID`。本地开发与单实例测试可继续使用 `WORKER_ID` 环境变量或随机值。
+#### 配置项说明
+
+| 字段 | 默认值 | 说明 |
+|------|--------|------|
+| `AppName` | `"DEFAULT"` | 当前应用的标识。不同 `AppName` 的 WorkerId 互不干扰，可多应用共用同一 Redis |
+| `RedisClientFactory` / `ConnectionMultiplexerFactory` | 从 DI 容器获取 | Redis 连接工厂，与 MQ 共用 |
+
+> **何时该用 Redis 自动分配**：生产环境、Kubernetes 多副本部署、无法固定 `WORKER_ID` 的场景。**何时可以不用**：本地开发、单实例部署、可控的固定环境变量场景。
 
 ## 参数约束关系
 

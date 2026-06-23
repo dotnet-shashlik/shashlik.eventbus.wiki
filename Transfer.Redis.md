@@ -2,12 +2,14 @@
 
 NuGet：`Shashlik.EventBus.Redis`
 
-`Shashlik.EventBus.Redis` 使用 [FreeRedis](https://github.com/2881099/FreeRedis) 作为基础工具包，提供：
+`Shashlik.EventBus.Redis` 使用 [FreeRedis](https://github.com/2881099/FreeRedis) 作为底层 Redis 客户端，提供：
 
 - `AddRedisMQ`：基于 Redis Streams 的消息传输
 - `AddRedisWorkerId`：基于 Redis 分布式协调的雪花 ID WorkerId 自动分配
 
 两个扩展方法共用同一个 `EventBusRedisOptions` 实例和同一个 Redis 连接。
+
+> 与 [StackExchange.Redis 版本](./Transfer.StackExchangeRedis) 功能完全等价。如已在项目中使用 FreeRedis 选择此包；如已使用 StackExchange.Redis（如已注册 `IConnectionMultiplexer`）建议选 StackExchange.Redis 版本。
 
 ## 注册方式
 
@@ -36,7 +38,7 @@ services.AddEventBus()
     .AddRedisMQ();
 ```
 
-`AddRedisMQ` 默认从 DI 容器中获取 `RedisClient` 实例（`ServiceProvider.GetService<RedisClient>()`）。
+`AddRedisMQ` 默认从 DI 容器中获取 `RedisClient` 实例。
 
 ### 方式三：仅使用 WorkerId
 
@@ -48,8 +50,6 @@ services.AddEventBus()
     });
 ```
 
-> WorkerId 功能在多实例部署时尤其有用，详见 [配置参考 - ID 生成器](./Configuration#id-生成器)。
-
 ## 配置项 `EventBusRedisOptions`
 
 | 配置项 | 默认值 | 适用 | 说明 |
@@ -57,65 +57,28 @@ services.AddEventBus()
 | `RedisClientFactory` | `sp => sp.GetService<RedisClient>()` | MQ + WorkerId | RedisClient 实例获取工厂，MQ 与 WorkerId 共享 |
 | `AppName` | `"DEFAULT"` | WorkerId | WorkerId 分配的应用标识，不同 AppName 互不干扰 |
 | `MaxLength` | `10000` | MQ | 每个 Stream 消息堆积最大数量，防止内存溢出 |
-| `ConsumerPoolSize` | `4` | MQ | 每个 EventHandler 的并发消费者数量，大于 1 时 Redis Streams 自动在同一 consumer group 内分发消息 |
-| `MaxLengthFactory` | `null` | MQ | 消息堆积最大数量动态配置器，优先级高于 `MaxLength`，可根据不同事件配置不同数量 |
+| `ConsumerPoolSize` | `4` | MQ | 每个 EventHandler 的并发消费者数量 |
+| `MaxLengthFactory` | `null` | MQ | 消息堆积最大数量动态配置器，优先级高于 `MaxLength` |
 
-## 消息传输 (MQ) 内部机制
+## 消息传输 (MQ)
 
-- 使用 Redis Streams 的 Consumer Group 机制，每个 EventHandler 对应一个 Consumer Group
-- 同一 Consumer Group 内多个消费者（`{handlerName}#{index}`）自动分担消息
-- 消息处理成功后 `XAck` 确认
-- 启动时自动创建 Consumer Group（`XGroupCreate`，已存在则忽略）
-- `MaxLength` 通过 `XAdd` 的 `MAXLEN` 限制 Stream 长度
+- 基于 Redis Streams 的 Consumer Group 机制
+- 同一 EventHandler 对应一个 Consumer Group，组内多消费者自动分担消息
+- 启动时自动创建 Consumer Group（已存在则忽略）
+- 消息处理成功后自动确认（`XAck`）
+- `MaxLength` 通过 `XAdd` 的 `MAXLEN` 限制 Stream 长度，防止消息堆积
 
-## WorkerId 分配内部机制
+## WorkerId 分配
 
-### 抢占流程
+通过 Redis 协调多实例自动获得唯一 WorkerId，免去手动管理 `WORKER_ID` 环境变量。详见 [配置参考 - ID 生成器](./Configuration#id-生成器)。
 
-```
-实例启动 → 构造 RedisWorkerIdGenerator
-  │
-  ├─ 1. 注册续约定时器 (30s 一次)
-  │
-  └─ 2. 首次调用 NextId() 时
-        │
-        └─ AcquireWorkerId:
-              for workerId in [0, 1024):
-                  if SETNX(SHASHLIK:EVENTBUS_WORKERID:{AppName}:{workerId}, instanceId, 60) == true:
-                      return workerId
-              throw "No available WorkerId"
-```
+**核心行为：**
 
-- 使用 `SETNX` 实现原子抢占，键值是当前实例的 GUID，过期时间 60 秒
-- 抢占范围 0~1023，与雪花算法 10 bit WorkerId 匹配
-- 所有 WorkerId 都被占用时抛出 `InvalidOperationException`
-
-### 续约机制
-
-- 每 30 秒（`_expireSeconds * 500ms`）执行一次
-- 续约前先 `GET` 校验仍是本实例持有，避免续约别人的键
-- 通过 `EXPIRE` 重置 TTL 为 60 秒
-
-### 释放机制
-
-- 进程退出时（`IAsyncDisposable`）若键仍由本实例持有则 `DEL` 删除
-- 保证快速故障转移（异常退出时 60 秒 TTL 内其他实例无法抢占，60 秒后可抢占）
-
-### 多实例隔离
-
-- Key 前缀格式：`SHASHLIK:EVENTBUS_WORKERID:{AppName}:{workerId}`
-- 不同 `AppName` 互不干扰，便于多应用共用同一 Redis
-- 同 `AppName` 多实例自动分配不同 WorkerId
-- 多个应用进程之间不共享 WorkerId，因为 `AppName` 不同
-
-### 异常处理
-
-| 异常 | 行为 |
-|------|------|
-| Redis 不可用（启动时） | 构造时立即抛出 |
-| Redis 续约失败 | 记录错误日志，下个周期重试 |
-| 所有 WorkerId 被占用 | 抛出 `InvalidOperationException("No available WorkerId")` |
-| `WorkerId` 越界 | 抛出 `ArgumentOutOfRangeException` |
+- 启动时自动从 Redis 抢占空闲 WorkerId（0~1023）
+- 后台定时续约避免租约过期
+- 进程退出时主动释放占用的 WorkerId
+- 不同 `AppName` 之间互不干扰
+- 所有 WorkerId 都被占用时启动失败
 
 ## 完整示例
 
